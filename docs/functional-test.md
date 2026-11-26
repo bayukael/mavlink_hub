@@ -16,13 +16,13 @@ The scenarios are:
 
 | Id | Setup | Spec | Expected |
 |----|-------|------|----------|
-| A  | no config | MH-1, MH-11 | TUI opens, empty overview; CLI/UI structure |
-| B  | nonexistent config path | MH-4 | exits cleanly (code 1), no TUI |
-| C  | unparseable JSON config | MH-4 | exits cleanly (code 1), no TUI |
-| D  | config: user plan specified, `apply_user_plan_on_startup:false` | MH-6 | TUI opens, empty overview |
-| E  | config: user plan applied, empty lib lists | MH-7 | TUI opens, empty overview |
-| F  | config: user plan applied, filled lib lists | MH-8, MH-12 | TUI opens, overview filled per plan |
-| G  | config: user plan applied, 8 agents + 7 transports | MH-8, MH-9, MH-10, MH-14…MH-21 | TUI opens, filled overview; overview + command behavior per [`specification.md`](specification.md) |
+| A  | no config | MH-4, MH-14 | TUI opens, empty overview; CLI/UI structure |
+| B  | nonexistent config path | MH-7 | exits cleanly (code 1), no TUI |
+| C  | unparseable JSON config | MH-7 | exits cleanly (code 1), no TUI |
+| D  | config: user plan specified, `apply_user_plan_on_startup:false` | MH-9 | TUI opens, empty overview |
+| E  | config: user plan applied, empty lib lists | MH-10 | TUI opens, empty overview |
+| F  | config: user plan applied, filled lib lists | MH-11, MH-15 | TUI opens, overview filled per plan |
+| G  | config: user plan applied, 8 agents + 7 transports | MH-11, MH-12, MH-13, MH-17…MH-24 | TUI opens, filled overview; overview + command behavior per [`specification.md`](specification.md) |
 
 ## Prerequisites
 
@@ -57,12 +57,12 @@ The shared property across all scenarios is **no crash**: the process must eithe
 
 ### Scenario A — no config (and CLI/UI structure)
 
-- **Spec:** MH-1, MH-11.
+- **Spec:** MH-4, MH-14.
 - **Setup:** `test/functional-test/run_scenario.sh A`. No config file is passed.
 - **Expected:** the TUI opens with `Application Status: Running`; the Overview Pane shows the Agent List and Endpoint List, both empty (each renders an `(empty)` row). The CLI/UI structure checks below are verified in this state.
 - **Observe [automatable]:** the process stays alive and the TUI renders.
 - **Observe [human-observed] — overview:** the overview pane is empty.
-- **Observe [human-observed] — UI structure (MH-11):**
+- **Observe [human-observed] — UI structure (MH-14):**
   - A **Title** bar at the top (`Mavlink Hub UI`).
   - A **Command Pane** showing the command list, a Payload input, and an Action area (`[Execute Command]`, `[Clear Payload]`, `[Clear Result]`).
   - A **Command Result Pane** titled `Command Result` (empty until a command runs).
@@ -71,42 +71,42 @@ The shared property across all scenarios is **no crash**: the process must eithe
 - **Observe [human-observed] — command execution:** select an in-menu command (e.g. `get_endpoint_list`) and execute it; confirm its result appears in the Command Result Pane. Under scenario A the lists are empty, so the result reflects an empty list — the point is that a result is rendered.
 
 ### Scenario B — nonexistent config path
-- **Spec:** MH-4.
+- **Spec:** MH-7.
 - **Setup:** `test/functional-test/run_scenario.sh B`. The hub is launched with `-c <build-dir>/no_such_config_file.json` (a path that does not exist).
 - **Expected:** the app *does not* open the TUI; it exits immediately with **code 1**. The startup arg parser reports a fatal error when the config path cannot be canonicalized. This exit is a clean and non-crashing exit. But one should note that it **terminates** rather than staying in the CLI.
 - **Observe [automatable]:** exit code is 1 and no TUI was shown.
 
 ### Scenario C — unparseable JSON config
-- **Spec:** MH-4.
+- **Spec:** MH-7.
 - **Setup:** `test/functional-test/run_scenario.sh C`. The hub is launched with the broken-JSON fixture `fixtures/scenario_c_unparseable_config/unparseable_app_config.json`.
 - **Expected:** the app *does not* open the TUI; it exits immediately with **code 1** (config JSON fails to parse). This exit is a clean and non-crashing exit. But one should note that it **terminates** rather than staying in the CLI.
 - **Observe [automatable]:** exit code is 1 and no TUI was shown.
 
 ### Scenario D — plan specified, not applied
-- **Spec:** MH-6.
+- **Spec:** MH-9.
 - **Setup:** `test/functional-test/run_scenario.sh D`. Uses `fixtures/scenario_d_plan_not_applied/app_config.json`: it fills `agent_lib_list` and `transport_lib_list`, sets `path_to_startup_user_plan`, and sets `apply_user_plan_on_startup:false`.
 - **Expected:** the TUI opens and stays running; the plan is loaded but *not* applied, so the Overview Pane is **empty** regardless of the populated lib lists.
 - **Observe [automatable]:** no crash — TUI stays running.
 - **Observe [human-observed]:** overview pane is empty.
 
 ### Scenario E — plan applied, empty lib lists
-- **Spec:** MH-7.
+- **Spec:** MH-10.
 - **Setup:** `test/functional-test/run_scenario.sh E`. Uses `fixtures/scenario_e_plan_applied_empty_libs/app_config.json`: `apply_user_plan_on_startup:true` with `path_to_startup_user_plan` set, but both lib lists **empty**.
 - **Expected:** the TUI opens and stays running; because no agent/transport library is registered, nothing in the plan can be created, so the Overview Pane is **empty**.
 - **Observe [automatable]:** no crash — TUI stays running.
 - **Observe [human-observed]:** overview pane is empty.
 
 ### Scenario F — plan applied, filled lib lists
-- **Spec:** MH-8, MH-12.
+- **Spec:** MH-11, MH-15.
 - **Setup:** `test/functional-test/run_scenario.sh F`. Uses `fixtures/scenario_f_plan_applied/app_config.json`: `apply_user_plan_on_startup:true` with both lib lists filled and `path_to_startup_user_plan` pointing at `fixtures/user_plan.json`.
 - **Expected:** the TUI opens and stays running; the plan is applied, so the Overview Pane is **filled** with one endpoint (`pixhawk_serial` connected) and one agent (`gz_bridge_iris` active), and the Agent List **Report** column shows the agent's report value.
 - **Observe [automatable]:** no crash — TUI stays running.
 - **Observe [human-observed]:** the overview is filled per the plan; the agent entry shows an `active` status and a report; the endpoint entry shows a connected status. Note the TUI truncates long names to the rendered column width (e.g. `gz_bridge_iris` may render as `gz_bridge_ir`), so judge by the single populated row, not the exact full string.
-- **Observe [human-observed] — periodic report refresh (MH-12):** watch the agent **Report** column for several seconds — the mock agent's report value cycles (e.g. `MockAgent Report: 1`, then `2`, `3`, …), confirming the overview refreshes at the configured report period.
+- **Observe [human-observed] — periodic report refresh (MH-15):** watch the agent **Report** column for several seconds — the mock agent's report value cycles (e.g. `MockAgent Report: 1`, then `2`, `3`, …), confirming the overview refreshes at the configured report period.
 
 ### Scenario G — plan applied, 8 agents + 7 transports (command & overview behavior)
 
-- **Spec:** MH-8, MH-9, MH-10, MH-14…MH-21.
+- **Spec:** MH-11, MH-12, MH-13, MH-17…MH-24.
 - **Setup:** `test/functional-test/run_scenario.sh G`. Uses `fixtures/scenario_g_plan_applied/app_config.json`: `apply_user_plan_on_startup:true` with both lib lists filled, and `path_to_startup_user_plan` pointing at `fixtures/user_plan_g.json`. That plan declares **8 agents** and **7 transports** (all `mock_agent` / `mock_byte_transport`) in this state pattern:
 
   - Agents: `agent_1` idle, `agent_2..3` started, `agent_4..6` idle, `agent_7..8` started (i.e. started: 2, 3, 7, 8; idle: 1, 4, 5, 6).
@@ -115,17 +115,17 @@ The shared property across all scenarios is **no crash**: the process must eithe
 - **Expected:** the TUI opens and stays running; the Overview Pane is **filled** with the 8 agents (started ones `active`, idle ones `idle`) and the 7 transports (connected vs. disconnected). Command behavior is verified against [`docs/specification.md`](specification.md).
 - **Observe [automatable]:** no crash — TUI stays running.
 - **Observe [human-observed] — overview:** the Agent List shows 8 agents with their status and report; the Endpoint List shows 7 transports with their status. Confirm the started/idle and connected/disconnected split matches the plan above.
-- **Observe [human-observed] — resizable columns (MH-9):** drag (or otherwise resize) the column separators in the overview panes and confirm the columns resize.
-- **Observe [human-observed] — tab navigation (MH-10):** press `Tab` and confirm focus cycles through **Command Lists → Payload → Command Action** (and back).
+- **Observe [human-observed] — resizable columns (MH-12):** drag (or otherwise resize) the column separators in the overview panes and confirm the columns resize.
+- **Observe [human-observed] — tab navigation (MH-13):** press `Tab` and confirm focus cycles through **Command Lists → Payload → Command Action** (and back).
 - **Observe [human-observed] — commands:** exercise each of the eight menu commands and check the Command Result Pane against the intended behavior in [`docs/specification.md`](specification.md):
-  - `get_endpoint_list` → lists **7** transports (no payload needed) (MH-14).
-  - `get_endpoint_status` → payload cases: empty, non-JSON, `{"name": ...}` (registered → status; not registered → error), missing `name` key → error (MH-15).
-  - `get_endpoint_status_all` → lists **7** transports with statuses (MH-16).
-  - `get_agent_list` → lists **8** agents (no payload needed) (MH-17).
-  - `get_agent_status` → payload cases as above (MH-18).
-  - `get_agent_status_all` → lists **8** agents with statuses (MH-19).
-  - `get_agent_report` → payload cases as above (MH-20).
-  - `get_agent_report_all` → lists **8** agents with reports (MH-21).
+  - `get_endpoint_list` → lists **7** transports (no payload needed) (MH-17).
+  - `get_endpoint_status` → payload cases: empty, non-JSON, `{"name": ...}` (registered → status; not registered → error), missing `name` key → error (MH-18).
+  - `get_endpoint_status_all` → lists **7** transports with statuses (MH-19).
+  - `get_agent_list` → lists **8** agents (no payload needed) (MH-20).
+  - `get_agent_status` → payload cases as above (MH-21).
+  - `get_agent_status_all` → lists **8** agents with statuses (MH-22).
+  - `get_agent_report` → payload cases as above (MH-23).
+  - `get_agent_report_all` → lists **8** agents with reports (MH-24).
 
   Any difference from the specification (e.g. a discrepancy inherent to the current implementation) is recorded as a finding; see the **Implementation Notes** in the specification document.
 
