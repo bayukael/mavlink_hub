@@ -1,0 +1,97 @@
+{
+  "policy": "best_effort",
+  "endpoint_list": [
+    {
+      "name": "transport_1",
+      "type": "mock_byte_transport",
+      "config": { "a_required_string": "some value" },
+      "connect_on_create": false
+    },
+    {
+      "name": "transport_2",
+      "type": "mock_byte_transport",
+      "config": { "a_required_string": "some value" },
+      "connect_on_create": true
+    },
+    {
+      "name": "transport_3",
+      "type": "mock_byte_transport",
+      "config": { "a_required_string": "some value" },
+      "connect_on_create": true
+    },
+    {
+      "name": "transport_4",
+      "type": "mock_byte_transport",
+      "config": { "a_required_string": "some value" },
+      "connect_on_create": false
+    },
+    {
+      "name": "transport_5",
+      "type": "mock_byte_transport",
+      "config": { "a_required_string": "some value" },
+      "connect_on_create": false
+    },
+    {
+      "name": "transport_6",
+      "type": "mock_byte_transport",
+      "config": { "a_required_string": "some value" },
+      "connect_on_create": false
+    },
+    {
+      "name": "transport_7",
+      "type": "mock_byte_transport",
+      "config": { "a_required_string": "some value" },
+      "connect_on_create": true
+    }
+  ],
+  "agent_list": [
+    {
+      "name": "agent_1",
+      "type": "mock_agent",
+      "config": { "a_required_string": "some value" },
+      "start_on_create": false
+    },
+    {
+      "name": "agent_2",
+      "type": "mock_agent",
+      "config": { "a_required_string": "some value" },
+      "start_on_create": true
+    },
+    {
+      "name": "agent_3",
+      "type": "mock_agent",
+      "config": { "a_required_string": "some value" },
+      "start_on_create": true
+    },
+    {
+      "name": "agent_4",
+      "type": "mock_agent",
+      "config": { "a_required_string": "some value" },
+      "start_on_create": false
+    },
+    {
+      "name": "agent_5",
+      "type": "mock_agent",
+      "config": { "a_required_string": "some value" },
+      "start_on_create": false
+    },
+    {
+      "name": "agent_6",
+      "type": "mock_agent",
+      "config": { "a_required_string": "some value" },
+      "start_on_create": false
+    },
+    {
+      "name": "agent_7",
+      "type": "mock_agent",
+      "config": { "a_required_string": "some value" },
+      "start_on_create": true
+    },
+    {
+      "name": "agent_8",
+      "type": "mock_agent",
+      "config": { "a_required_string": "some value" },
+      "start_on_create": true
+    }
+  ]
+}

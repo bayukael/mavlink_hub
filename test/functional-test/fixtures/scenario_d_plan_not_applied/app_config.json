@@ -1,0 +1,18 @@
+{
+  "agent_lib_list": [
+    {
+      "name": "mock_agent",
+      "path": "@MOCK_AGENT_LIB@",
+      "sym": "getMockAgentDefinition"
+    }
+  ],
+  "transport_lib_list": [
+    {
+      "name": "mock_byte_transport",
+      "path": "@MOCK_TRANSPORT_LIB@",
+      "sym": "getMockTransportDefinition"
+    }
+  ],
+  "path_to_startup_user_plan": "@USER_PLAN_PATH@",
+  "apply_user_plan_on_startup": false
+}

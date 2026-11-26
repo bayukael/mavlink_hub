@@ -1,0 +1,12 @@
+{
+  "agent_lib_list": [
+    {
+      "name": "mock_agent",
+      "path": "build/libMavlinkHubMockAgent.so",
+      "sym": "getMockAgentDefinition"
+    }
+  ],
+  "transport_lib_list": [
+    {
+      "name": "mock_byte_transport",
+      "path": "build/libMavlinkHubMockByteTransport.so"

@@ -1,0 +1,23 @@
+{
+  "policy": "best_effort",
+  "endpoint_list": [
+    {
+      "name": "pixhawk_serial",
+      "type": "mock_byte_transport",
+      "config": {
+        "a_required_string": "some value"
+      },
+      "connect_on_create": true
+    }
+  ],
+  "agent_list": [
+    {
+      "name": "gz_bridge_iris",
+      "type": "mock_agent",
+      "config": {
+        "a_required_string": "some value"
+      },
+      "start_on_create": true
+    }
+  ]
+}
