@@ -1,6 +1,6 @@
 # Functional test — whole-system check of `mavlink_hub`
 
-This document is the reproducible functional-test procedure for `mavlink_hub` as a whole system. It runs the hub as a real application (the `mavlink_hub` binary with its CLI UI) through a set of config / startup scenarios and CLI/UI behavior checks, and records what was observed. It is a *verification* procedure, not an automated unit test: the run results are reported in the workspace task that ran it, not in this repository (results go stale; this doc stays stable).
+This document is the reproducible functional-test procedure for `mavlink_hub` as a whole system. It runs the hub as a real application (the `mavlink_hub` binary with its CLI UI) through a set of config / startup scenarios and CLI/UI behavior checks, and records what was observed. It is a *verification* procedure, not an automated unit test.
 
 The procedure is driven by the helper script [`test/functional-test/run_scenario.sh`](../test/functional-test/run_scenario.sh) and its per-scenario config fixtures in [`test/functional-test/fixtures/`](../test/functional-test/fixtures/). The script only handles* launching the hub with the right config for each scenario; the operator observes the TUI and records the outcome.
 
