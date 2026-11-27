@@ -31,7 +31,7 @@ A user plan should contain the keys `"policy"`, `"endpoint_list"`, and `"agent_l
 ### MH-7 — Problematic config must not crash
 Starting `mavlink_hub` with a **problematic config** (e.g. a nonexistent path or an unparseable config file) should **not crash**; it should exit gracefully.
 
-### MH-8 — Problematic user plan must not crash
+### MH-8 — Problematic user plan in the config must not crash
 Starting `mavlink_hub` with a config that leads to a **problematic user plan** (e.g. the plan file does not exist, is not parseable, or is missing required fields) should **not crash**; it should exit gracefully.
 
 ### MH-9 — Plan specified but not applied → empty overview

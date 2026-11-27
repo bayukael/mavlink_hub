@@ -23,6 +23,9 @@ The scenarios are:
 | E  | config: user plan applied, empty lib lists | MH-10 | TUI opens, empty overview |
 | F  | config: user plan applied, filled lib lists | MH-11, MH-15 | TUI opens, overview filled per plan |
 | G  | config: user plan applied, 8 agents + 7 transports | MH-11, MH-12, MH-13, MH-17…MH-24 | TUI opens, filled overview; overview + command behavior per [`specification.md`](specification.md) |
+| H  | config: plan path does not exist | MH-8 | no crash |
+| I  | config: plan file unparseable | MH-8 | no crash |
+| J  | config: plan file missing required fields | MH-8 | no crash |
 
 ## Prerequisites
 
@@ -37,21 +40,21 @@ The scenarios are:
 
   > **Important — use an absolute `CMAKE_PREFIX_PATH`.** CMake resolves a *relative* prefix path against the build directory, not your current directory, so `-DCMAKE_PREFIX_PATH=./mhp_set_deps_install` fails to find the installed `PendarlabMavlinkHubSdk` package even though the Config file exists. Use the absolute path to the install prefix.
 
-- A **real terminal** for the TUI scenarios (A, D, E, F, G). The `mavlink_hub` CLI is a full-screen FTXUI application; you must run it in a terminal you can see and interact with. Quit with `Ctrl-C` (the app traps SIGINT/SIGTERM and shuts down cleanly).
+- A **real terminal** for the TUI scenarios (A, D, E, F, G, H, I, J). The `mavlink_hub` CLI is a full-screen FTXUI application; you must run it in a terminal you can see and interact with. Quit with `Ctrl-C` (the app traps SIGINT/SIGTERM and shuts down cleanly).
 
 ## Running a scenario
 
 From the repository root:
 
 ```bash
-test/functional-test/run_scenario.sh <A|B|C|D|E|F|G> [--build-dir <dir>]
+test/functional-test/run_scenario.sh <A|B|C|D|E|F|G|H|I|J> [--build-dir <dir>]
 ```
 
 The script launches `mavlink_hub` with the correct config for that scenario and hands control to the TUI. Scenarios B and C exit immediately (see below); the rest keep the TUI open for you to inspect, then you quit with `Ctrl-C`.
 
 Each scenario is logged below with its setup, expected behavior, and how to observe it. Run them in order.
 
-## Config-level scenarios (A–G)
+## Config-level scenarios (A–J)
 
 The shared property across all scenarios is **no crash**: the process must either stay alive and render the TUI, or (for B/C) terminate with a clean exit code rather than crashing (segfault, abort, uncaught exception). This shared property is [automatable]: it can be decided without looking at the screen (stays-alive vs. clean-exit-code). The subsequent *content* checks are [human-observed].
 
@@ -128,4 +131,30 @@ The shared property across all scenarios is **no crash**: the process must eithe
   - `get_agent_report_all` → lists **8** agents with reports (MH-24).
 
   Any difference from the specification (e.g. a discrepancy inherent to the current implementation) is recorded as a finding; see the **Implementation Notes** in the specification document.
+
+### Scenarios H, I, J — problem with the user plan supplied in the config
+
+- **Spec (all three):** MH-8 — if a **problematic user plan is passed in the config** (via `path_to_startup_user_plan`), starting `mavlink_hub` should **not crash**; it should exit gracefully.
+- **Shared setup:** each scenario uses a *valid* config (filled lib lists, `apply_user_plan_on_startup:true`) whose `path_to_startup_user_plan` points at a **problematic** plan. Only *how* the plan is problematic differs.
+- **Expected per MH-8 [automatable]:** the app does **not crash** and exits gracefully.
+- **Actual observed:** the app does **not crash** (good), but it does **not exit gracefully** — it stays alive, opens the TUI, and shows an **empty overview**. No plan-failure/error message is surfaced to the operator. This divergence from the "exit gracefully" wording of MH-8 is recorded as a finding, not changed.
+- **Observe [human-observed] — error surfacing:** check whether any error/indication about the failed plan is shown (e.g. in the TUI or application status). Currently none is surfaced.
+
+### Scenario H — plan path does not exist
+- **Spec:** MH-8.
+- **Setup:** `test/functional-test/run_scenario.sh H`. Uses `fixtures/scenario_h_missing_plan/app_config.json`, whose `path_to_startup_user_plan` points at a file that does not exist.
+- **Expected per MH-8 [automatable]:** no crash and graceful exit.
+- **Observed:** no crash; app stays alive in the TUI with an empty overview (see the H/I/J note above).
+
+### Scenario I — plan file is unparseable
+- **Spec:** MH-8.
+- **Setup:** `test/functional-test/run_scenario.sh I`. Uses `fixtures/scenario_i_unparseable_plan/app_config.json`, whose plan file (`unparseable_plan.json`) is not valid JSON.
+- **Expected per MH-8 [automatable]:** no crash and graceful exit.
+- **Observed:** no crash; app stays alive in the TUI with an empty overview (see the H/I/J note above).
+
+### Scenario J — plan file missing required fields
+- **Spec:** MH-8.
+- **Setup:** `test/functional-test/run_scenario.sh J`. Uses `fixtures/scenario_j_incomplete_plan/app_config.json`, whose plan file (`incomplete_plan.json`) is valid JSON but is **missing required fields** (`endpoint_list`, `agent_list`).
+- **Expected per MH-8 [automatable]:** no crash and graceful exit.
+- **Observed:** no crash; app stays alive in the TUI with an empty overview (see the H/I/J note above).
 

@@ -9,7 +9,7 @@
 # exercises it as described in docs/functional-test.md, and quits (Ctrl-C).
 #-----------------------------------------------------------------------------
 # USAGE
-#   run_scenario.sh <A|B|C|D|E|F|G> [--build-dir <dir>]
+#   run_scenario.sh <A|B|C|D|E|F|G|H|I|J> [--build-dir <dir>]
 #
 # SCENARIOS
 #   A    no config                      -> TUI opens, empty overview
@@ -19,6 +19,9 @@
 #   E    plan applied, empty lib lists  -> TUI opens, empty overview
 #   F    plan applied, filled lib lists -> TUI opens, filled overview
 #   G    plan applied, 8 agents/7 transports -> commands + overview checks
+#   H    plan path does not exist       -> no crash
+#   I    plan file is unparseable       -> no crash
+#   J    plan file missing required fields -> no crash
 #
 # OPTIONS
 #   --build-dir <dir>  CMake build tree containing `mavlink_hub` + the mock libs.
@@ -63,6 +66,9 @@ case "$SCENARIO" in
   E|e) S=E ;;
   F|f) S=F ;;
   G|g) S=G ;;
+  H|h) S=H ;;
+  I|i) S=I ;;
+  J|j) S=J ;;
   *)
     echo "run_scenario.sh: unknown scenario '$SCENARIO'" >&2
     usage; exit 2 ;;
@@ -135,5 +141,14 @@ case "$S" in
     ;;
   G)
     exec "$BIN" -c "$(fill_config "$FIXTURES/scenario_g_plan_applied/app_config.json" user_plan_g.json)"
+    ;;
+  H)
+    exec "$BIN" -c "$(fill_config "$FIXTURES/scenario_h_missing_plan/app_config.json" no_such_plan.json)"
+    ;;
+  I)
+    exec "$BIN" -c "$(fill_config "$FIXTURES/scenario_i_unparseable_plan/app_config.json" scenario_i_unparseable_plan/unparseable_plan.json)"
+    ;;
+  J)
+    exec "$BIN" -c "$(fill_config "$FIXTURES/scenario_j_incomplete_plan/app_config.json" scenario_j_incomplete_plan/incomplete_plan.json)"
     ;;
 esac
