@@ -109,6 +109,10 @@ value), which the example user plans already provide. See the
 [examples README](resources/examples/README.md) for the full plugin/config
 reference.
 
+### Testing `mavlink_hub` as a whole system
+
+A reproducible functional-test procedure — the config/startup scenarios (A–F) and the CLI/UI behavior checks, with a helper driver script — lives in [`docs/functional-test.md`](docs/functional-test.md).
+
 ## Repository status
 
 The project is mid-development. Notable gaps (detailed in `docs/ARCHITECTURE.md` §7):

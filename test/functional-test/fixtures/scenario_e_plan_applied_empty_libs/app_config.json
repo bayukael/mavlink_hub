@@ -1,0 +1,6 @@
+{
+  "agent_lib_list": [],
+  "transport_lib_list": [],
+  "path_to_startup_user_plan": "@USER_PLAN_PATH@",
+  "apply_user_plan_on_startup": true
+}
