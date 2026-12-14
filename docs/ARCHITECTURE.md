@@ -519,6 +519,14 @@ per-target include dirs.
 The `mavlink_hub` main executable target (`mavlink_hub`, from `src/main.cpp`, linking `MavlinkHubApp`)
 builds alongside the libraries and tests.
 
+Install rules are limited to the runnable application: `cmake --install` puts
+`mavlink_hub` in `bin/` and every `pendarlab-mavlink_hub_*` library in `lib/`,
+with relocatable install RPATHs (`$ORIGIN/../lib` for the executable, `$ORIGIN`
+for the libraries). Dependency packages, headers, CMake package configs, test
+executables, and the mock plugin libraries are not installed. See the README
+[Install](../README.md#install) section for the configure/build/install flow and
+for how the installed executable resolves the dependency libraries at runtime.
+
 ---
 
 ## 6. Tests & Mocks
