@@ -2,6 +2,7 @@
 
 #include "app/types/AppConfig.h"
 #include "app/types/LibList.h"
+#include "manager/types/AgentAndEndpointTypeList.h"
 #include "manager/types/ExecutionResultList.h"
 #include "manager/types/UserPlan.h"
 
@@ -66,6 +67,24 @@ namespace pendarlab::app::mavlink_hub::json_utils
 
   /// Serialize an endpoint name list to a JSON string under the "endpoint_list" key.
   std::string endpointListToJsonString(const std::vector<std::string>& list);
+
+  /// Serialize the agents' and endpoints' name->type maps to a JSON string.
+  ///
+  /// The shape is:
+  /// {
+  ///   "agents":    [ { "name": "<agent name>",    "type": "<agent type>" }, ... ],
+  ///   "endpoints": [ { "name": "<endpoint name>", "type": "<transport type>" }, ... ]
+  /// }
+  /// Both arrays are always present (possibly empty). An endpoint that has never
+  /// connected carries the "-" placeholder type.
+  std::string agentAndEndpointTypeListToJsonString(const AgentAndEndpointTypeList& list);
+
+  /// Decode an "agents"/"endpoints" payload (the shape produced by
+  /// agentAndEndpointTypeListToJsonString) back into the two name->type maps.
+  ///
+  /// @return std::nullopt if the payload is not valid JSON, is not an object with
+  ///         both array keys, or any entry is not a {name, type} object of strings.
+  std::optional<AgentAndEndpointTypeList> agentAndEndpointTypeListFromJsonString(const std::string& json_str);
 
   /// Serialize a single endpoint state to a JSON string under the "endpoint_status" key.
   std::string endpointStatusToJsonString(const pendarlab::lib::comm::MavlinkEndpointState& state);

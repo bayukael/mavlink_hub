@@ -381,6 +381,58 @@ namespace pendarlab::app::mavlink_hub::json_utils
     return j_endpoint_list.as_string();
   }
 
+  std::string agentAndEndpointTypeListToJsonString(const AgentAndEndpointTypeList& list)
+  {
+    json j_res;
+    j_res["agents"] = json{ json_array_arg };
+    for (const auto& [name, type] : list.agent_type) {
+      json j_entry;
+      j_entry["name"] = name;
+      j_entry["type"] = type;
+      j_res["agents"].push_back(j_entry);
+    }
+
+    j_res["endpoints"] = json{ json_array_arg };
+    for (const auto& [name, type] : list.endpoint_type) {
+      json j_entry;
+      j_entry["name"] = name;
+      j_entry["type"] = type;
+      j_res["endpoints"].push_back(j_entry);
+    }
+    return j_res.as_string();
+  }
+
+  std::optional<AgentAndEndpointTypeList> agentAndEndpointTypeListFromJsonString(const std::string& json_str)
+  {
+    json j;
+    try {
+      j = json::parse(json_str);
+    } catch (...) {
+      return std::nullopt;
+    }
+    if (!j.is_object() || !j.contains("agents") || !j["agents"].is_array() ||
+        !j.contains("endpoints") || !j["endpoints"].is_array()) {
+      return std::nullopt;
+    }
+
+    AgentAndEndpointTypeList result;
+    for (const auto& entry : j["agents"].array_range()) {
+      if (!entry.is_object() || !entry.contains("name") || !entry["name"].is_string() ||
+          !entry.contains("type") || !entry["type"].is_string()) {
+        return std::nullopt;
+      }
+      result.agent_type[entry["name"].as_string()] = entry["type"].as_string();
+    }
+    for (const auto& entry : j["endpoints"].array_range()) {
+      if (!entry.is_object() || !entry.contains("name") || !entry["name"].is_string() ||
+          !entry.contains("type") || !entry["type"].is_string()) {
+        return std::nullopt;
+      }
+      result.endpoint_type[entry["name"].as_string()] = entry["type"].as_string();
+    }
+    return result;
+  }
+
   std::string agentStatusToJsonString(const pendarlab::sdk::mavlink_hub::AgentState& state)
   {
     json j_res;

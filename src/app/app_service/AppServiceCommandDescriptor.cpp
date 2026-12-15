@@ -7,7 +7,7 @@ namespace pendarlab::app::mavlink_hub
 {
   namespace
   {
-    static_assert(kAppServiceCommandCount == static_cast<std::size_t>(AppServiceCommandType::GET_AGENT_REPORT_ALL) + 1,
+    static_assert(kAppServiceCommandCount == static_cast<std::size_t>(AppServiceCommandType::GET_AGENTS_AND_ENDPOINTS_TYPE_ALL) + 1,
                   "AppServiceCommandDescriptor table must have one entry per AppServiceCommandType enumerator");
 
     // The descriptor table is indexed by static_cast<std::size_t>(AppServiceCommandType),
@@ -73,6 +73,8 @@ namespace pendarlab::app::mavlink_hub
          "Get the report of the named agent." },
        { AppServiceCommandType::GET_AGENT_REPORT_ALL, "get_agent_report_all", false, "",
          "Get the reports of all known agents." },
+       { AppServiceCommandType::GET_AGENTS_AND_ENDPOINTS_TYPE_ALL, "get_agents_and_endpoints_type_all", false, "",
+         "Get the type of every known agent and MAVLink endpoint." },
        }
     };
   } // namespace

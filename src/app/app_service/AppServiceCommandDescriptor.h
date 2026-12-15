@@ -41,13 +41,14 @@ namespace pendarlab::app::mavlink_hub
     GET_AGENT_STATUS_ALL,
     GET_AGENT_REPORT,
     GET_AGENT_REPORT_ALL,
+    GET_AGENTS_AND_ENDPOINTS_TYPE_ALL,
   };
 
   /// Number of user commands, i.e. the size of the canonical descriptor table.
   /// Kept in sync with `AppServiceCommandType` (the table has one entry per
   /// enumerator, in enum order); adding a command grows this automatically.
   inline constexpr std::size_t kAppServiceCommandCount =
-      static_cast<std::size_t>(AppServiceCommandType::GET_AGENT_REPORT_ALL) + 1;
+      static_cast<std::size_t>(AppServiceCommandType::GET_AGENTS_AND_ENDPOINTS_TYPE_ALL) + 1;
 
   /// Static metadata for one user command, surfaced to the CLI UI.
   struct AppServiceCommandDescriptor {

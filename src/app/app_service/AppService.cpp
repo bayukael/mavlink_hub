@@ -236,6 +236,13 @@ namespace pendarlab::app::mavlink_hub
         break;
       }
 
+      case AppServiceCommandType::GET_AGENTS_AND_ENDPOINTS_TYPE_ALL: {
+        result.success = true;
+        result.message.push_back("[AppService]: Agent and endpoint types have been retrieved.");
+        result.data = json_utils::agentAndEndpointTypeListToJsonString(d->manager.getAgentsAndEndpointsTypeAll());
+        break;
+      }
+
       default: break;
     }
     return result;
