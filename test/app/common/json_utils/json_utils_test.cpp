@@ -829,6 +829,118 @@ TEST_F(StatusListFromJsonStringTest, MalformedOrMismatchedAgentReportListShouldR
   EXPECT_EQ(json_utils::agentReportListFromJsonString("{ \"agent_report_list\": [ { \"name\": \"a\", \"report\": 42 } ] }"), std::nullopt);
 }
 
+// The agents/endpoints type encoder+decoder pair backs the overview Type column:
+// an "agents" array and an "endpoints" array of {name, type} objects.
+class AgentAndEndpointTypeJsonTest : public testing::Test
+{
+protected:
+  void SetUp() override {}
+  void TearDown() override {}
+};
+
+TEST_F(AgentAndEndpointTypeJsonTest, EncoderEmitsAgentsAndEndpointsArrayShape)
+{
+  using namespace pendarlab::app::mavlink_hub;
+
+  AgentAndEndpointTypeList types;
+  types.agent_type["agent-1"] = "gz_agent";
+  types.agent_type["agent-2"] = "heartbeat_generator";
+  types.endpoint_type["endpoint-1"] = "udp";
+  types.endpoint_type["endpoint-2"] = "-";
+
+  const std::string payload = json_utils::agentAndEndpointTypeListToJsonString(types);
+  json j = json::parse(payload);
+
+  ASSERT_EQ(j.contains("agents"), true);
+  ASSERT_EQ(j["agents"].is_array(), true);
+  ASSERT_EQ(j["agents"].size(), 2u);
+  ASSERT_EQ(j.contains("endpoints"), true);
+  ASSERT_EQ(j["endpoints"].is_array(), true);
+  ASSERT_EQ(j["endpoints"].size(), 2u);
+
+  std::unordered_map<std::string, std::string> agent_types;
+  for (const auto& entry : j["agents"].array_range()) {
+    ASSERT_EQ(entry.contains("name"), true);
+    ASSERT_EQ(entry["name"].is_string(), true);
+    ASSERT_EQ(entry.contains("type"), true);
+    ASSERT_EQ(entry["type"].is_string(), true);
+    agent_types[entry["name"].as_string()] = entry["type"].as_string();
+  }
+  EXPECT_EQ(agent_types["agent-1"], "gz_agent");
+  EXPECT_EQ(agent_types["agent-2"], "heartbeat_generator");
+
+  std::unordered_map<std::string, std::string> endpoint_types;
+  for (const auto& entry : j["endpoints"].array_range()) {
+    ASSERT_EQ(entry.contains("name"), true);
+    ASSERT_EQ(entry.contains("type"), true);
+    endpoint_types[entry["name"].as_string()] = entry["type"].as_string();
+  }
+  EXPECT_EQ(endpoint_types["endpoint-1"], "udp");
+  EXPECT_EQ(endpoint_types["endpoint-2"], "-");
+}
+
+TEST_F(AgentAndEndpointTypeJsonTest, EncodeThenDecodeShouldRoundTrip)
+{
+  using namespace pendarlab::app::mavlink_hub;
+
+  AgentAndEndpointTypeList types;
+  types.agent_type["agent-1"] = "gz_agent";
+  types.agent_type["agent-2"] = "heartbeat_generator";
+  types.endpoint_type["endpoint-1"] = "serial";
+  types.endpoint_type["endpoint-2"] = "-";
+
+  auto decoded = json_utils::agentAndEndpointTypeListFromJsonString(
+      json_utils::agentAndEndpointTypeListToJsonString(types));
+  ASSERT_NE(decoded, std::nullopt);
+  EXPECT_EQ(decoded->agent_type, types.agent_type);
+  EXPECT_EQ(decoded->endpoint_type, types.endpoint_type);
+}
+
+TEST_F(AgentAndEndpointTypeJsonTest, EmptyListsShouldEncodeAndDecodeToEmptyArrays)
+{
+  using namespace pendarlab::app::mavlink_hub;
+
+  const std::string payload = json_utils::agentAndEndpointTypeListToJsonString(AgentAndEndpointTypeList{});
+  json j = json::parse(payload);
+  ASSERT_EQ(j["agents"].is_array(), true);
+  EXPECT_EQ(j["agents"].size(), 0u);
+  ASSERT_EQ(j["endpoints"].is_array(), true);
+  EXPECT_EQ(j["endpoints"].size(), 0u);
+
+  auto decoded = json_utils::agentAndEndpointTypeListFromJsonString(payload);
+  ASSERT_NE(decoded, std::nullopt);
+  EXPECT_EQ(decoded->agent_type.empty(), true);
+  EXPECT_EQ(decoded->endpoint_type.empty(), true);
+}
+
+TEST_F(AgentAndEndpointTypeJsonTest, MalformedOrMismatchedPayloadShouldReturnNullopt)
+{
+  using namespace pendarlab::app::mavlink_hub;
+
+  // Not valid JSON.
+  EXPECT_EQ(json_utils::agentAndEndpointTypeListFromJsonString("not json"), std::nullopt);
+
+  // Not an object.
+  EXPECT_EQ(json_utils::agentAndEndpointTypeListFromJsonString("[]"), std::nullopt);
+
+  // Missing either container key.
+  EXPECT_EQ(json_utils::agentAndEndpointTypeListFromJsonString("{ \"agents\": [] }"), std::nullopt);
+  EXPECT_EQ(json_utils::agentAndEndpointTypeListFromJsonString("{ \"endpoints\": [] }"), std::nullopt);
+
+  // A container value that is not an array.
+  EXPECT_EQ(json_utils::agentAndEndpointTypeListFromJsonString(
+                "{ \"agents\": {}, \"endpoints\": [] }"),
+            std::nullopt);
+
+  // An entry missing its type field, or whose type is not a string.
+  EXPECT_EQ(json_utils::agentAndEndpointTypeListFromJsonString(
+                "{ \"agents\": [ { \"name\": \"a\" } ], \"endpoints\": [] }"),
+            std::nullopt);
+  EXPECT_EQ(json_utils::agentAndEndpointTypeListFromJsonString(
+                "{ \"agents\": [], \"endpoints\": [ { \"name\": \"e\", \"type\": 7 } ] }"),
+            std::nullopt);
+}
+
 int main(int argc, char* argv[])
 {
   testing::InitGoogleTest(&argc, argv);

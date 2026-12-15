@@ -38,6 +38,10 @@ protected:
     manager.agent_states["agent-2"] = AgentState::IDLE;
     manager.agent_reports["agent-1"] = "MockAgent Report for agent-1";
     manager.agent_reports["agent-2"] = "MockAgent Report for agent-2";
+    manager.agent_types["agent-1"] = "gz_agent";
+    manager.agent_types["agent-2"] = "heartbeat_generator";
+    manager.endpoint_types["endpoint-1"] = "udp";
+    manager.endpoint_types["endpoint-2"] = "-";
   }
 
   MockManager manager;
@@ -256,6 +260,59 @@ TEST_F(AppServiceGetCommandTest, GetAgentReportAllSucceedsAndEncodesManagerRepor
   }
   EXPECT_EQ(name_to_report["agent-1"], "MockAgent Report for agent-1");
   EXPECT_EQ(name_to_report["agent-2"], "MockAgent Report for agent-2");
+}
+
+// ---------------------------------------------------------------------------
+// GET_AGENTS_AND_ENDPOINTS_TYPE_ALL
+// ---------------------------------------------------------------------------
+TEST_F(AppServiceGetCommandTest, GetAgentsAndEndpointsTypeAllSucceedsAndEncodesManagerTypes)
+{
+  auto result = app_service.executeCommand(
+      commandFor(pendarlab::app::mavlink_hub::AppServiceCommandType::GET_AGENTS_AND_ENDPOINTS_TYPE_ALL));
+
+  ASSERT_EQ(result.success, true);
+
+  json j = json::parse(result.data);
+  ASSERT_EQ(j.contains("agents"), true);
+  ASSERT_EQ(j["agents"].is_array(), true);
+  ASSERT_EQ(j.contains("endpoints"), true);
+  ASSERT_EQ(j["endpoints"].is_array(), true);
+
+  std::unordered_map<std::string, std::string> agent_types;
+  for (const auto& entry : j["agents"].array_range()) {
+    agent_types[entry["name"].as_string()] = entry["type"].as_string();
+  }
+  EXPECT_EQ(agent_types.size(), 2u);
+  EXPECT_EQ(agent_types["agent-1"], "gz_agent");
+  EXPECT_EQ(agent_types["agent-2"], "heartbeat_generator");
+
+  std::unordered_map<std::string, std::string> endpoint_types;
+  for (const auto& entry : j["endpoints"].array_range()) {
+    endpoint_types[entry["name"].as_string()] = entry["type"].as_string();
+  }
+  EXPECT_EQ(endpoint_types.size(), 2u);
+  EXPECT_EQ(endpoint_types["endpoint-1"], "udp");
+  EXPECT_EQ(endpoint_types["endpoint-2"], "-");
+}
+
+TEST_F(AppServiceGetCommandTest, GetAgentsAndEndpointsTypeAllReturnsEmptyArraysForEmptyManager)
+{
+  // The default MockManager has no agents or endpoints.
+  MockManager empty_manager;
+  pendarlab::app::mavlink_hub::AppService empty_app_service(empty_manager, lib_loader);
+
+  auto result = empty_app_service.executeCommand(
+      commandFor(pendarlab::app::mavlink_hub::AppServiceCommandType::GET_AGENTS_AND_ENDPOINTS_TYPE_ALL));
+
+  ASSERT_EQ(result.success, true);
+
+  json j = json::parse(result.data);
+  ASSERT_EQ(j.contains("agents"), true);
+  ASSERT_EQ(j["agents"].is_array(), true);
+  EXPECT_EQ(j["agents"].size(), 0u);
+  ASSERT_EQ(j.contains("endpoints"), true);
+  ASSERT_EQ(j["endpoints"].is_array(), true);
+  EXPECT_EQ(j["endpoints"].size(), 0u);
 }
 
 int main(int argc, char* argv[])

@@ -36,6 +36,11 @@ namespace pendarlab::app::mavlink_hub::test
     std::unordered_map<std::string, AgentState> agent_states;
     std::unordered_map<std::string, std::string> agent_reports;
 
+    /// Agents'/endpoints' types surfaced for the GET_AGENTS_AND_ENDPOINTS_TYPE_ALL
+    /// fetch (map: entity name -> type). Empty by default.
+    std::unordered_map<std::string, std::string> agent_types;
+    std::unordered_map<std::string, std::string> endpoint_types;
+
     virtual ExecutionResultList validatePlan(const UserPlan& plan) override
     {
       return ExecutionResultList{};
@@ -96,6 +101,14 @@ namespace pendarlab::app::mavlink_hub::test
     virtual std::unordered_map<std::string, std::string> getAgentReportAll() override
     {
       return agent_reports;
+    }
+
+    virtual AgentAndEndpointTypeList getAgentsAndEndpointsTypeAll() override
+    {
+      AgentAndEndpointTypeList list;
+      list.agent_type = agent_types;
+      list.endpoint_type = endpoint_types;
+      return list;
     }
 
     virtual OperationResult validateMavlinkEndpointConfig(const std::string& type,

@@ -258,35 +258,42 @@ TEST_F(CliUiControllerTest, PopulateOverviewOnStartFetchesStatusAndReportsProgra
   app_service.agent_status_all["agent-2"] = 0;      // AgentState::IDLE
   app_service.agent_report_all["agent-1"] = "50/50/50/50/30/10";
   app_service.agent_report_all["agent-2"] = "100/100";
+  app_service.agent_type_all["agent-1"] = "gz_agent";
+  app_service.agent_type_all["agent-2"] = "heartbeat_generator";
   app_service.endpoint_status_all["endpoint-1"] = 2; // MavlinkEndpointState::CONNECTED
   app_service.endpoint_status_all["endpoint-2"] = 0; // MavlinkEndpointState::DISCONNECTED
+  app_service.endpoint_type_all["endpoint-1"] = "udp";
+  app_service.endpoint_type_all["endpoint-2"] = "-";
 
   controller->updateOverviewData();
 
-  // All three fetches were issued programmatically through the service:
-  // agent status list, agent report list (all), endpoint status list.
-  ASSERT_EQ(app_service.commands.size(), 3u);
+  // All four fetches were issued programmatically through the service:
+  // agent status list, agent report list (all), endpoint status list, and the
+  // agents'/endpoints' type list.
+  ASSERT_EQ(app_service.commands.size(), 4u);
   EXPECT_EQ(app_service.commands[0].cmd_type, AppServiceCommandType::GET_AGENT_STATUS_ALL);
   EXPECT_EQ(app_service.commands[1].cmd_type, AppServiceCommandType::GET_AGENT_REPORT_ALL);
   EXPECT_EQ(app_service.commands[2].cmd_type, AppServiceCommandType::GET_ENDPOINT_STATUS_ALL);
+  EXPECT_EQ(app_service.commands[3].cmd_type, AppServiceCommandType::GET_AGENTS_AND_ENDPOINTS_TYPE_ALL);
   // No user interaction is involved: the committed command is untouched.
   EXPECT_EQ(controller->committedCommand(), -1);
 
   // Row order is not guaranteed (the mock returns an unordered map), so find by
-  // name. Each row carries name + lowercase status; type is left blank and each
-  // agent's report is surfaced as-is (endpoints have no report).
+  // name. Each row carries name + lowercase status + its type, and each agent's
+  // report is surfaced as-is (endpoints have no report).
   const auto& agent_rows = controller->agentRows();
   ASSERT_EQ(agent_rows.size(), 2u);
   bool saw_agent_1 = false;
   bool saw_agent_2 = false;
   for (const auto& row : agent_rows) {
-    EXPECT_EQ(row.type, "");
     if (row.name == "agent-1") {
       saw_agent_1 = true;
+      EXPECT_EQ(row.type, "gz_agent");
       EXPECT_EQ(row.status, "active");
       EXPECT_EQ(row.report, "50/50/50/50/30/10");
     } else if (row.name == "agent-2") {
       saw_agent_2 = true;
+      EXPECT_EQ(row.type, "heartbeat_generator");
       EXPECT_EQ(row.status, "idle");
       EXPECT_EQ(row.report, "100/100");
     }
@@ -299,13 +306,14 @@ TEST_F(CliUiControllerTest, PopulateOverviewOnStartFetchesStatusAndReportsProgra
   bool saw_endpoint_1 = false;
   bool saw_endpoint_2 = false;
   for (const auto& row : endpoint_rows) {
-    EXPECT_EQ(row.type, "");
     EXPECT_EQ(row.report, "");
     if (row.name == "endpoint-1") {
       saw_endpoint_1 = true;
+      EXPECT_EQ(row.type, "udp");
       EXPECT_EQ(row.status, "connected");
     } else if (row.name == "endpoint-2") {
       saw_endpoint_2 = true;
+      EXPECT_EQ(row.type, "-");
       EXPECT_EQ(row.status, "disconnected");
     }
   }
@@ -342,6 +350,24 @@ TEST_F(CliUiControllerTest, PopulateOverviewOnStartParsesReportedStatuses)
   EXPECT_EQ(find_status(controller->endpointRows(), "e2"), "connecting");
 }
 
+TEST_F(CliUiControllerTest, PopulateOverviewOnStartLeavesTypeBlankWhenNoTypeData)
+{
+  // Statuses exist but the type query has no entries: rows still populate, with
+  // an empty Type cell rather than a stale or fabricated type.
+  app_service.agent_status_all["agent-1"] = 0;      // AgentState::IDLE
+  app_service.endpoint_status_all["endpoint-1"] = 0; // MavlinkEndpointState::DISCONNECTED
+
+  controller->updateOverviewData();
+
+  ASSERT_EQ(controller->agentRows().size(), 1u);
+  EXPECT_EQ(controller->agentRows()[0].name, "agent-1");
+  EXPECT_EQ(controller->agentRows()[0].type, "");
+
+  ASSERT_EQ(controller->endpointRows().size(), 1u);
+  EXPECT_EQ(controller->endpointRows()[0].name, "endpoint-1");
+  EXPECT_EQ(controller->endpointRows()[0].type, "");
+}
+
 TEST_F(CliUiControllerTest, PopulateOverviewOnStartLeavesRowsEmptyWhenNoData)
 {
   controller->updateOverviewData();
@@ -363,11 +389,11 @@ TEST_F(CliUiControllerTest, PopulateOverviewOnStartDoesNotAlterAppServiceCommand
   controller->joinExecution();
   ASSERT_EQ(app_service.commands.size(), 1u);
 
-  // Now run the startup fetch; it must add its three commands (agent status,
-  // agent report, endpoint status) without disturbing the user's committed
-  // command, executing flag, or result.
+  // Now run the startup fetch; it must add its four commands (agent status,
+  // agent report, endpoint status, type list) without disturbing the user's
+  // committed command, executing flag, or result.
   controller->updateOverviewData();
-  ASSERT_EQ(app_service.commands.size(), 4u);
+  ASSERT_EQ(app_service.commands.size(), 5u);
 
   EXPECT_EQ(controller->committedCommand(), menuIndexOf(*controller, AppServiceCommandType::GET_ENDPOINT_STATUS));
   EXPECT_EQ(controller->executing(), false);
@@ -377,9 +403,9 @@ TEST_F(CliUiControllerTest, PopulateOverviewOnStartDoesNotAlterAppServiceCommand
   // The user-command path still executes exactly as before after the fetch.
   controller->executeCurrentCommand();
   controller->joinExecution();
-  ASSERT_EQ(app_service.commands.size(), 5u);
-  EXPECT_EQ(app_service.commands[4].cmd_type, AppServiceCommandType::GET_ENDPOINT_STATUS);
-  EXPECT_EQ(app_service.commands[4].payload, "{\"name\": \"ep1\"}");
+  ASSERT_EQ(app_service.commands.size(), 6u);
+  EXPECT_EQ(app_service.commands[5].cmd_type, AppServiceCommandType::GET_ENDPOINT_STATUS);
+  EXPECT_EQ(app_service.commands[5].payload, "{\"name\": \"ep1\"}");
 }
 
 // -----------------------------------------------------------------------------
@@ -435,6 +461,7 @@ TEST_F(CliUiControllerTest, PeriodicRefreshFiresAndStopsCleanly)
 {
   app_service.agent_status_all["agent-1"] = 2;      // AgentState::ACTIVE
   app_service.agent_report_all["agent-1"] = "50/50";
+  app_service.agent_type_all["agent-1"] = "gz_agent";
 
   // Short cadence (the 100 ms minimum) so the worker fires promptly.
   for (int i = 0; i < 9; ++i) {
@@ -461,6 +488,7 @@ TEST_F(CliUiControllerTest, PeriodicRefreshFiresAndStopsCleanly)
   const auto& rows = controller->agentRows();
   ASSERT_EQ(rows.size(), 1u);
   EXPECT_EQ(rows[0].name, "agent-1");
+  EXPECT_EQ(rows[0].type, "gz_agent");
   EXPECT_EQ(rows[0].report, "50/50");
 }
 

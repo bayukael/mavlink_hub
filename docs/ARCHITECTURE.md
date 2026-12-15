@@ -167,6 +167,12 @@ Its operations fall into five groups:
 - **Endpoint queries** — `getMavlinkEndpointList`, `getMavlinkEndpointState`,
   `getMavlinkEndpointStateAll`.
 - **Agent queries** — `getAgentList`, `getAgentState`, `getAgentStateAll`.
+- **Type queries** — `getAgentsAndEndpointsTypeAll`: the type of every registered agent and
+  endpoint, keyed by name. An agent's type is the registry key captured on a successful
+  `addAgent()` (and kept unchanged by `editAgent()`); an endpoint's type is the transport
+  captured on its last successful `connectMavlinkEndpoint()` (kept across disconnects and
+  failed reconnects, starting at `-` until the first connect). This backs the overview's
+  Type column.
 - **Endpoint mutations** — `validateMavlinkEndpointConfig`, `addMavlinkEndpoint`,
   `connectMavlinkEndpoint`, `disconnectMavlinkEndpoint`, `removeMavlinkEndpoint`,
   `createMavlinkEndpointUser`, `removeMavlinkEndpointUser`, `getMavlinkEndpointUserList`.
@@ -372,9 +378,11 @@ rest of the canonical table stays supported by `AppService`.
   worker thread.
 - `setOnUpdate` — register a callback triggered when the state changes (used to redraw).
 - `clearResult` — clear the stored result.
-- `updateOverviewData` — programmatically fetches the agents'/endpoints' lists, statuses, and each
-  agent's report (via `IAppService::executeCommand` for `GET_AGENT_STATUS_ALL`,
-  `GET_AGENT_REPORT_ALL`, and `GET_ENDPOINT_STATUS_ALL`) and repopulates `agentRows()`/`endpointRows()`.
+- `updateOverviewData` — programmatically fetches the agents'/endpoints' lists, statuses, each
+  agent's report, and the agents'/endpoints' types (via `IAppService::executeCommand` for
+  `GET_AGENT_STATUS_ALL`, `GET_AGENT_REPORT_ALL`, `GET_ENDPOINT_STATUS_ALL`, and
+  `GET_AGENTS_AND_ENDPOINTS_TYPE_ALL`) and repopulates `agentRows()`/`endpointRows()`, including
+  each row's Type cell.
   It does **not** go through the committed-command execution path and leaves the user-command state
   untouched. It is the single report-surfacing path reused by both the startup population and the
   live periodic refresh.
@@ -422,8 +430,8 @@ adjust the period in the controller (dimmed/no-op at the bounds).
 Data types shared by the application and UI layers (`app/types/`).
 
 - **`AppServiceCommand`** — `{ AppServiceCommandType cmd_type; std::string payload; }`: one user request.
-- **`AppServiceCommandType`** — 23 command enumerators (plan lifecycle, status, endpoint management,
-  agent management).
+- **`AppServiceCommandType`** — 26 command enumerators (plan lifecycle, status, endpoint management,
+  agent management, and the agents/endpoints type query).
 - **`AppServiceCommandDescriptor`** — `{ AppServiceCommandType type; std::string_view name; bool
   requires_payload; std::string_view payload_hint; }`: describes a command for the UI menu.
 - **`appServiceCommandDescriptors()`** — returns the canonical
@@ -453,6 +461,9 @@ Small shared utilities used across the hub (`common/`).
   `stringToUserPlan`, `fstreamToLibList`, plus JSON-string encoders/decoders for execution results,
   agent/endpoint states, and agent reports (e.g. `agentReportListToJsonString`/
   `agentReportListFromJsonString` for the `agent_report_list` shape the periodic refresh consumes).
+  `agentAndEndpointTypeListToJsonString`/`agentAndEndpointTypeListFromJsonString` handle the
+  `{ "agents": [{name, type}...], "endpoints": [{name, type}...] }` shape behind the overview's
+  Type column.
   Honors `DISCARD` vs `BEST_EFFORT` policies when parsing lists.
 - **`OperationResult`** (`common/types/`) — the universal result type
   `{ bool success = true; std::vector<std::string> messages; }` with `merge()` (ANDs success,

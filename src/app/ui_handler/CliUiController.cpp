@@ -179,7 +179,8 @@ namespace pendarlab::app::mavlink_hub
 
   void CliUiController::updateOverviewData()
   {
-    // Programmatic fetch of the agents'/endpoints' list, status, and reports.
+    // Programmatic fetch of the agents'/endpoints' list, status, reports, and
+    // types.
     // This calls executeCommand directly (synchronously) rather than through the
     // committed-command path, so it neither enqueues commands nor touches the
     // committed/selected command, payload, or result state. Called at UI start
@@ -197,7 +198,8 @@ namespace pendarlab::app::mavlink_hub
           OverviewRow row;
           row.name = std::move(name);
           row.status = std::move(status);
-          // Type is intentionally left blank: no layer stores an agent type yet.
+          // Type is filled further below, once both tables exist, from the
+          // agents'/endpoints' type query.
           rows.push_back(std::move(row));
         }
         std::lock_guard<std::mutex> lock(d->rows_mutex);
@@ -246,6 +248,33 @@ namespace pendarlab::app::mavlink_hub
         }
         std::lock_guard<std::mutex> lock(d->rows_mutex);
         d->endpoint_rows = std::move(rows);
+      }
+    }
+
+    // Fetch each agent's registered type and each endpoint's last transport type
+    // and attach them to the matching overview rows by name. Types live behind
+    // their own command because the UI needs them regardless of an entity's
+    // status, so they are not part of the per-status payloads. This runs after
+    // both tables are built so it can fill the Type column of each.
+    AppServiceCommand type_cmd;
+    type_cmd.cmd_type = AppServiceCommandType::GET_AGENTS_AND_ENDPOINTS_TYPE_ALL;
+    const CommandResult type_result = d->app_service.executeCommand(type_cmd);
+    if (type_result.success) {
+      auto types = json_utils::agentAndEndpointTypeListFromJsonString(type_result.data);
+      if (types.has_value()) {
+        std::lock_guard<std::mutex> lock(d->rows_mutex);
+        for (OverviewRow& row : d->agent_rows) {
+          auto it = types->agent_type.find(row.name);
+          if (it != types->agent_type.end()) {
+            row.type = it->second;
+          }
+        }
+        for (OverviewRow& row : d->endpoint_rows) {
+          auto it = types->endpoint_type.find(row.name);
+          if (it != types->endpoint_type.end()) {
+            row.type = it->second;
+          }
+        }
       }
     }
   }

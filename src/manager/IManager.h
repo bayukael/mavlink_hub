@@ -1,6 +1,7 @@
 #pragma once
 
 #include "common/types/OperationResult.h"
+#include "manager/types/AgentAndEndpointTypeList.h"
 #include "manager/types/ExecutionResultList.h"
 #include "manager/types/UserPlan.h"
 
@@ -87,6 +88,12 @@ namespace pendarlab::app::mavlink_hub
     ///
     /// Each report is an opaque string chosen by its agent and is returned as-is.
     virtual std::unordered_map<std::string, std::string> getAgentReportAll() = 0;
+
+    /// @return the type of every registered agent and endpoint, keyed by name.
+    ///
+    /// An agent's type is the type it was added with; an endpoint's type is the transport
+    /// it last connected with, or "-" if it has never connected.
+    virtual AgentAndEndpointTypeList getAgentsAndEndpointsTypeAll() = 0;
 
     /// Validate an endpoint \c type against \p config without registering anything.
     ///

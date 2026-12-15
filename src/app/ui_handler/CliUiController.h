@@ -121,13 +121,14 @@ namespace pendarlab::app::mavlink_hub
 
     // Refreshes the overview agent/endpoint rows from the app service's current
     // GET_AGENT_STATUS_ALL / GET_AGENT_REPORT_ALL / GET_ENDPOINT_STATUS_ALL
-    // results, so the overview reflects hub state that already exists (e.g. a
-    // plan applied on startup) and each agent's report. This is a programmatic
-    // fetch: it calls executeCommand directly and does NOT go through the
-    // committed command / [Execute Command] execution path (no command queue is
-    // involved), and it leaves the user-command execution state untouched. Not
-    // tied to startup: the periodic refresh (startPeriodicRefresh) and the
-    // startup population both drive this same method.
+    // results, and fills each row's type from GET_AGENTS_AND_ENDPOINTS_TYPE_ALL,
+    // so the overview reflects hub state that already exists (e.g. a plan applied
+    // on startup), each agent's report, and the agents'/endpoints' types. This is
+    // a programmatic fetch: it calls executeCommand directly and does NOT go
+    // through the committed command / [Execute Command] execution path (no
+    // command queue is involved), and it leaves the user-command execution state
+    // untouched. Not tied to startup: the periodic refresh (startPeriodicRefresh)
+    // and the startup population both drive this same method.
     void updateOverviewData();
 
     /// @return the current report refresh period in milliseconds (default 1000).

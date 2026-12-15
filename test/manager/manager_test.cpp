@@ -33,6 +33,7 @@ using AgentRegistryUser = pendarlab::app::mavlink_hub::AgentRegistryUserAccess;
 using Manager = pendarlab::app::mavlink_hub::Manager;
 using ExecutionResultList = pendarlab::app::mavlink_hub::ExecutionResultList;
 using AgentEntry = pendarlab::app::mavlink_hub::AgentEntry;
+using AgentAndEndpointTypeList = pendarlab::app::mavlink_hub::AgentAndEndpointTypeList;
 using EndpointEntry = pendarlab::app::mavlink_hub::MavlinkEndpointEntry;
 using UserPlan = pendarlab::app::mavlink_hub::UserPlan;
 using UserPlanPolicy = pendarlab::app::mavlink_hub::UserPlanPolicy;
@@ -987,6 +988,95 @@ TEST_F(MavlinkEndpointUserManagementTest, DeletingEndpointUserShouldDecreaseUser
   EXPECT_EQ(manager.getMavlinkEndpointUserList(endpoint_name).value()[requester_name], 1);
   ep_user3.reset();
   EXPECT_EQ(manager.getMavlinkEndpointUserList(endpoint_name).value()[requester_name], 0);
+}
+
+// TEST - [ ManagerTypeReportingTest ]
+// - Adding an agent records the type it was created from.
+// - Editing an agent keeps the type recorded at add time.
+// - A new endpoint reports the "-" placeholder until it first connects.
+// - A successful connect records the transport type; a disconnect keeps it.
+// - A failed reconnect keeps the last transport type.
+// - Removing an agent/endpoint drops its reported type.
+class ManagerTypeReportingTest : public testing::Test, public ManagerTestSetup
+{
+protected:
+  std::unordered_map<std::string, std::string> config{ {"a_required_string", ""} };
+  void SetUp() override {}
+  void TearDown() override {}
+};
+
+TEST_F(ManagerTypeReportingTest, AddingAgentRecordsItsType)
+{
+  ASSERT_EQ(manager.addAgent("ag1", g_mock_agent_name, config).success, true);
+
+  AgentAndEndpointTypeList types = manager.getAgentsAndEndpointsTypeAll();
+  ASSERT_EQ(types.agent_type.count("ag1"), 1u);
+  EXPECT_EQ(types.agent_type["ag1"], g_mock_agent_name);
+  EXPECT_EQ(types.endpoint_type.count("ag1"), 0u);
+}
+
+TEST_F(ManagerTypeReportingTest, EditingAgentKeepsItsOriginalType)
+{
+  ASSERT_EQ(manager.addAgent("ag1", g_mock_agent_name, config).success, true);
+
+  // editAgent only selects the config parser; the agent itself is not recreated,
+  // so the reported type stays the one recorded at add time.
+  ASSERT_EQ(manager.editAgent("ag1", g_mock_fail_start_agent_name, config).success, true);
+
+  AgentAndEndpointTypeList types = manager.getAgentsAndEndpointsTypeAll();
+  EXPECT_EQ(types.agent_type["ag1"], g_mock_agent_name);
+}
+
+TEST_F(ManagerTypeReportingTest, NewEndpointReportsPlaceholderType)
+{
+  ASSERT_EQ(manager.addMavlinkEndpoint("ep1").success, true);
+
+  AgentAndEndpointTypeList types = manager.getAgentsAndEndpointsTypeAll();
+  ASSERT_EQ(types.endpoint_type.count("ep1"), 1u);
+  EXPECT_EQ(types.endpoint_type["ep1"], "-");
+  EXPECT_EQ(types.agent_type.count("ep1"), 0u);
+}
+
+TEST_F(ManagerTypeReportingTest, ConnectingEndpointRecordsTransportType)
+{
+  ASSERT_EQ(manager.addMavlinkEndpoint("ep1").success, true);
+  ASSERT_EQ(manager.getAgentsAndEndpointsTypeAll().endpoint_type["ep1"], "-");
+
+  ASSERT_EQ(manager.connectMavlinkEndpoint("ep1", g_mock_transport_name, config).success, true);
+
+  EXPECT_EQ(manager.getAgentsAndEndpointsTypeAll().endpoint_type["ep1"], g_mock_transport_name);
+}
+
+TEST_F(ManagerTypeReportingTest, DisconnectingEndpointKeepsTransportType)
+{
+  ASSERT_EQ(manager.addMavlinkEndpoint("ep1").success, true);
+  ASSERT_EQ(manager.connectMavlinkEndpoint("ep1", g_mock_transport_name, config).success, true);
+  ASSERT_EQ(manager.disconnectMavlinkEndpoint("ep1").success, true);
+
+  EXPECT_EQ(manager.getAgentsAndEndpointsTypeAll().endpoint_type["ep1"], g_mock_transport_name);
+}
+
+TEST_F(ManagerTypeReportingTest, FailedReconnectKeepsPreviousTransportType)
+{
+  ASSERT_EQ(manager.addMavlinkEndpoint("ep1").success, true);
+  ASSERT_EQ(manager.connectMavlinkEndpoint("ep1", g_mock_transport_name, config).success, true);
+
+  ASSERT_EQ(manager.connectMavlinkEndpoint("ep1", "non_existing_transport", config).success, false);
+
+  EXPECT_EQ(manager.getAgentsAndEndpointsTypeAll().endpoint_type["ep1"], g_mock_transport_name);
+}
+
+TEST_F(ManagerTypeReportingTest, RemovingEntitiesDropsTheirTypes)
+{
+  ASSERT_EQ(manager.addMavlinkEndpoint("ep1").success, true);
+  ASSERT_EQ(manager.addAgent("ag1", g_mock_agent_name, config).success, true);
+
+  ASSERT_EQ(manager.removeMavlinkEndpoint("ep1").success, true);
+  ASSERT_EQ(manager.removeAgent("ag1").success, true);
+
+  AgentAndEndpointTypeList types = manager.getAgentsAndEndpointsTypeAll();
+  EXPECT_EQ(types.agent_type.count("ag1"), 0u);
+  EXPECT_EQ(types.endpoint_type.count("ep1"), 0u);
 }
 
 // TEST - [ ManagerResourceRequesterTest ]
