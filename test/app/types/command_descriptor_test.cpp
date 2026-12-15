@@ -9,7 +9,7 @@ using pendarlab::app::mavlink_hub::AppServiceCommandType;
 
 namespace
 {
-  constexpr int kExpectedCommandCount = 25;
+  constexpr int kExpectedCommandCount = 26;
 }
 
 class AppServiceCommandDescriptorTest : public testing::Test
@@ -31,6 +31,8 @@ TEST_F(AppServiceCommandDescriptorTest, EntriesAreOrderedLikeTheEnum)
   EXPECT_EQ(descriptors[static_cast<std::size_t>(AppServiceCommandType::GET_AGENT_STATUS_ALL)].type, AppServiceCommandType::GET_AGENT_STATUS_ALL);
   EXPECT_EQ(descriptors[static_cast<std::size_t>(AppServiceCommandType::GET_AGENT_REPORT)].type, AppServiceCommandType::GET_AGENT_REPORT);
   EXPECT_EQ(descriptors[static_cast<std::size_t>(AppServiceCommandType::GET_AGENT_REPORT_ALL)].type, AppServiceCommandType::GET_AGENT_REPORT_ALL);
+  EXPECT_EQ(descriptors[static_cast<std::size_t>(AppServiceCommandType::GET_AGENTS_AND_ENDPOINTS_TYPE_ALL)].type,
+            AppServiceCommandType::GET_AGENTS_AND_ENDPOINTS_TYPE_ALL);
 }
 
 TEST_F(AppServiceCommandDescriptorTest, NamesAreUniqueAndNonEmpty)

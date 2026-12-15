@@ -34,6 +34,12 @@ namespace pendarlab::app::mavlink_hub::test
     // agent_report_list encoder produces. Empty by default.
     std::unordered_map<std::string, std::string> agent_report_all;
 
+    // Type data surfaced for the GET_AGENTS_AND_ENDPOINTS_TYPE_ALL fetch (maps:
+    // entity name -> type), matching what the real AppService/JsonUtils
+    // agents/endpoints type-list encoder produces. Empty by default.
+    std::unordered_map<std::string, std::string> agent_type_all;
+    std::unordered_map<std::string, std::string> endpoint_type_all;
+
     // Optional: make a specific command sleep before returning, to give a
     // window for testing async / ignored-execute behavior. Default (no
     // slow_command, or zero delay) leaves existing behavior unchanged.
@@ -42,6 +48,8 @@ namespace pendarlab::app::mavlink_hub::test
 
   private:
     static std::string encodeStatusList(const char* key, const std::unordered_map<std::string, int>& statuses);
+    static std::string encodeTypeLists(const std::unordered_map<std::string, std::string>& agent_types,
+                                       const std::unordered_map<std::string, std::string>& endpoint_types);
   };
 
   inline std::string MockAppService::encodeStatusList(const char* key, const std::unordered_map<std::string, int>& statuses)
@@ -57,6 +65,25 @@ namespace pendarlab::app::mavlink_hub::test
     }
     out += " ] }";
     return out;
+  }
+
+  inline std::string MockAppService::encodeTypeLists(const std::unordered_map<std::string, std::string>& agent_types,
+                                                     const std::unordered_map<std::string, std::string>& endpoint_types)
+  {
+    auto encode = [](const std::unordered_map<std::string, std::string>& types) {
+      std::string out = "[";
+      bool first = true;
+      for (const auto& [name, type] : types) {
+        if (!first) {
+          out += ", ";
+        }
+        first = false;
+        out += "{ \"name\": \"" + name + "\", \"type\": \"" + type + "\" }";
+      }
+      out += "]";
+      return out;
+    };
+    return "{ \"agents\": " + encode(agent_types) + ", \"endpoints\": " + encode(endpoint_types) + " }";
   }
 
   inline CommandResult MockAppService::executeCommand(const AppServiceCommand& cmd)
@@ -92,6 +119,9 @@ namespace pendarlab::app::mavlink_hub::test
         result.data = out;
         break;
       }
+      case AppServiceCommandType::GET_AGENTS_AND_ENDPOINTS_TYPE_ALL:
+        result.data = encodeTypeLists(agent_type_all, endpoint_type_all);
+        break;
       default: break;
     }
     result.message.push_back(result.success ? "[MockAppService]: ok" : "[MockAppService]: failed");

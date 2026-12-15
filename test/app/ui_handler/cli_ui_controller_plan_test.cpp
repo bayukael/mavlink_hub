@@ -98,24 +98,26 @@ TEST_F(CliUiControllerPlanTest, OverviewReflectsAgentsAndEndpointsFromStartupLoa
     return "<missing>";
   };
 
-  // Agents created by the plan are IDLE; their row shows the lowercase status
-  // and empty type, and the report is surfaced from the agent's report() (the
-  // MockAgent overrides report() by appending an incrementing counter to
-  // kReportPayload, so only the fixed prefix is asserted).
+  // Agents created by the plan are IDLE; their row shows the lowercase status,
+  // the type they were registered with, and the report surfaced from the
+  // agent's report() (the MockAgent overrides report() by appending an
+  // incrementing counter to kReportPayload, so only the fixed prefix is
+  // asserted).
   ASSERT_EQ(controller.agentRows().size(), 2u);
   EXPECT_EQ(find_status(controller.agentRows(), "ag_iris"), "idle");
   EXPECT_EQ(find_status(controller.agentRows(), "ag_heartbeat"), "idle");
   for (const auto& row : controller.agentRows()) {
-    EXPECT_EQ(row.type, "");
+    EXPECT_EQ(row.type, g_mock_agent_name);
     EXPECT_EQ(row.report.rfind(test::MockAgent::kReportPayload, 0), 0u);
   }
 
-  // Endpoints created by the plan are DISCONNECTED (connect_on_create=false).
+  // Endpoints created by the plan are DISCONNECTED (connect_on_create=false),
+  // so they still report the "-" placeholder type.
   ASSERT_EQ(controller.endpointRows().size(), 2u);
   EXPECT_EQ(find_status(controller.endpointRows(), "ep_serial"), "disconnected");
   EXPECT_EQ(find_status(controller.endpointRows(), "ep_udp"), "disconnected");
   for (const auto& row : controller.endpointRows()) {
-    EXPECT_EQ(row.type, "");
+    EXPECT_EQ(row.type, "-");
     EXPECT_EQ(row.report, "");
   }
 }
