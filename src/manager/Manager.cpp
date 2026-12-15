@@ -24,6 +24,9 @@ namespace pendarlab::app::mavlink_hub
     EndpointEntry(std::shared_ptr<MavlinkEndpoint> ep);
     std::shared_ptr<MavlinkEndpoint> endpoint;
     std::unordered_map<std::string, int> user_count;
+    // The transport this endpoint last connected with, or "-" until its first
+    // successful connect. Kept across disconnects so the overview can show it.
+    std::string type = "-";
   };
 
   EndpointEntry::EndpointEntry(std::shared_ptr<MavlinkEndpoint> ep) : endpoint(ep), user_count()
@@ -36,6 +39,9 @@ namespace pendarlab::app::mavlink_hub
     const TransportRegistryUserAccess& transport_registry;
     std::unordered_map<std::string, EndpointEntry> endpoint_db;
     std::unordered_map<std::string, std::unique_ptr<Agent>> agents;
+    // The registered type of each agent, keyed by name. Recorded on a successful
+    // addAgent() and kept unchanged by editAgent(), which only selects the parser.
+    std::unordered_map<std::string, std::string> agent_type;
   };
 
   Manager::ManagerImpl::ManagerImpl(const AgentRegistryUserAccess& agent_reg, const TransportRegistryUserAccess& bt_reg) :
@@ -285,6 +291,16 @@ namespace pendarlab::app::mavlink_hub
     return reports;
   }
 
+  AgentAndEndpointTypeList Manager::getAgentsAndEndpointsTypeAll()
+  {
+    AgentAndEndpointTypeList types;
+    types.agent_type = d->agent_type;
+    for (auto& [name, entry] : d->endpoint_db) {
+      types.endpoint_type[name] = entry.type;
+    }
+    return types;
+  }
+
   OperationResult Manager::validateMavlinkEndpointConfig(const std::string& type,
                                                          const std::unordered_map<std::string, std::string>& config)
   {
@@ -378,6 +394,7 @@ namespace pendarlab::app::mavlink_hub
     } else {
       auto& endpoint = it->second.endpoint;
       if (endpoint->connect(type, config)) {
+        it->second.type = type;
         result.success = true;
         result.messages.push_back("[Manager] : Mavlink endpoint [" + endpoint_name + "] is connected to [" + type + "]");
       } else {
@@ -464,6 +481,7 @@ namespace pendarlab::app::mavlink_hub
 
         if (p_agent) {
           d->agents[name] = std::move(p_agent);
+          d->agent_type[name] = type;
           result.success = true;
           result.messages.insert(result.messages.end(), parse_result.messages.begin(), parse_result.messages.end());
           result.messages.push_back("[Manager] : Agent [" + name + "] is added.");
@@ -575,6 +593,7 @@ namespace pendarlab::app::mavlink_hub
     if (it != d->agents.end()) {
       AgentState agent_state = d->agents[name]->getState();
       d->agents.erase(name);
+      d->agent_type.erase(name);
       std::string agent_state_str;
       switch (agent_state) {
         case AgentState::IDLE: agent_state_str = "IDLE"; break;

@@ -53,6 +53,7 @@ namespace pendarlab::app::mavlink_hub
     virtual std::unordered_map<std::string, AgentState> getAgentStateAll() override;
     virtual std::optional<std::string> getAgentReport(const std::string& name) override;
     virtual std::unordered_map<std::string, std::string> getAgentReportAll() override;
+    virtual AgentAndEndpointTypeList getAgentsAndEndpointsTypeAll() override;
 
     virtual OperationResult validateMavlinkEndpointConfig(const std::string& type,
                                                           const std::unordered_map<std::string, std::string>& config) override;
