@@ -47,6 +47,77 @@ Run a single test:
 
 There are no lint/format targets; building and running the tests is the only verification.
 
+## Install
+
+`mavlink_hub` installs only what is needed to run the application: the
+`mavlink_hub` executable and its internal
+`libpendarlab-mavlink_hub_*.so` libraries.
+
+```bash
+cmake -S . -B build -G Ninja \
+  -DCMAKE_PREFIX_PATH=<path-to-pendarlab-packages> \
+  -DMAVLINK_HEADER_DIR=<path-to-mavlink-headers>
+cmake --build build
+cmake --install build --prefix <install-prefix>
+```
+
+The install layout is:
+
+```text
+<install-prefix>/
+  bin/
+    mavlink_hub
+  lib/
+    libpendarlab-mavlink_hub_agent_registry.so
+    libpendarlab-mavlink_hub_app.so
+    ... (one .so per internal in-repo library)
+```
+
+Nothing else is installed: no test executables, no mock plugin libraries, no
+headers, and no CMake package configs. `resources/examples/` is not installed
+either — the example configs refer to plugin libraries inside the build tree,
+so they are development resources only, not a runnable installed config.
+
+### Relocatable runtime paths
+
+The installed tree can be moved or copied elsewhere. The install RPATHs are
+relative:
+
+- `bin/mavlink_hub` — `$ORIGIN/../lib`
+- `lib/libpendarlab-mavlink_hub_*.so` — `$ORIGIN`
+
+so the executable finds the internal libraries and the internal libraries find
+each other wherever the tree ends up. `CMAKE_INSTALL_LIBDIR` must stay relative
+(the GNUInstallDirs default, `lib` on Ubuntu) for the executable's RPATH to
+resolve.
+
+### Dependency libraries at runtime
+
+The dependency packages (`mavlink_hub_sdk`, `mavlink_endpoint`,
+`byte_transport`) are a build-time `find_package` concern and are **not**
+installed by this project; runtime resolution of them is up to the deployment:
+
+- **Shared prefix (nothing extra needed).** If the dependencies are installed
+  into the same prefix as the hub — for example by installing them from
+  [`mavlink_hub_package_set`](https://github.com/bayukael/mavlink_hub_package_set)
+  (`-DBUNDLE=deps`) to `<install-prefix>` — their `lib/` files sit next to the
+  internal libraries, and the relative RPATHs above find them:
+
+  ```bash
+  <install-prefix>/bin/mavlink_hub -c <config.json>
+  ```
+
+- **Separate prefix.** If the dependencies live in their own prefix, point the
+  runtime library path at it:
+
+  ```bash
+  LD_LIBRARY_PATH=<deps-prefix>/lib <install-prefix>/bin/mavlink_hub -c <config.json>
+  ```
+
+Agents and transports are not part of the hub and are not installed with it:
+they stay plugin libraries that the app config (`agent_lib_list` /
+`transport_lib_list`) points at explicitly.
+
 ## Usage
 
 The `mavlink_hub` main executable is built from the `mavlink_hub` target in `CMakeLists.txt` (entry point: `src/main.cpp`). It is configured from a JSON config file and driven through the CLI UI:

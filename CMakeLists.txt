@@ -625,3 +625,52 @@ target_link_libraries(MavlinkHubAppServiceCommandDescriptorTest
   PRIVATE MavlinkHubAppService
 )
 
+##############################################################################
+###########################     Install Rules     ############################
+##############################################################################
+# mavlink_hub installs only what is needed to run the application: the
+# executable and its internal shared libraries. Dependency packages
+# (mavlink_hub_sdk, mavlink_endpoint, byte_transport) are a build-time
+# find_package concern and are deliberately NOT installed here; neither are the
+# test executables, the mock plugin libraries, headers, or CMake package
+# configs.
+#
+# The installed tree is relocatable: the executable resolves its internal
+# libraries through `$ORIGIN/<libdir>` and the internal libraries resolve each
+# other through `$ORIGIN`. `$ORIGIN` is literal in CMake; only `${...}` expands.
+# A relative CMAKE_INSTALL_LIBDIR (the GNUInstallDirs default) is assumed.
+include(GNUInstallDirs)
+
+set(MAVLINK_HUB_INTERNAL_LIBRARIES
+  MavlinkHubAgentRegistry
+  MavlinkHubManager
+  MavlinkHubShutdownController
+  MavlinkHubSignalHandler
+  MavlinkHubStartupArgsParser
+  MavlinkHubStartupAppConfigurator
+  MavlinkHubCliUiController
+  MavlinkHubCliRoutine
+  MavlinkHubCliUiHandler
+  MavlinkHubLibLoader
+  MavlinkHubJsonUtils
+  MavlinkHubAppService
+  MavlinkHubApp
+)
+
+foreach(_mavlink_hub_lib IN LISTS MAVLINK_HUB_INTERNAL_LIBRARIES)
+  set_target_properties(${_mavlink_hub_lib} PROPERTIES
+    INSTALL_RPATH "$ORIGIN"
+  )
+  install(TARGETS ${_mavlink_hub_lib}
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+  )
+endforeach()
+
+set_target_properties(mavlink_hub PROPERTIES
+  INSTALL_RPATH "$ORIGIN/../${CMAKE_INSTALL_LIBDIR}"
+)
+install(TARGETS mavlink_hub
+  RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+)
