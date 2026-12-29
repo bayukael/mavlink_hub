@@ -674,3 +674,13 @@ set_target_properties(mavlink_hub PROPERTIES
 install(TARGETS mavlink_hub
   RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
 )
+
+##############################################################################
+##############################     License     ###############################
+##############################################################################
+
+# Clause 2 of BSD-3-Clause requires a binary redistribution to reproduce the
+# notice, so the license has to travel with whatever `cmake --install` produces.
+install(FILES ${CMAKE_CURRENT_SOURCE_DIR}/LICENSE
+    DESTINATION ${CMAKE_INSTALL_DOCDIR}
+)
