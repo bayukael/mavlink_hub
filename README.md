@@ -192,3 +192,7 @@ The project is mid-development. Notable gaps (detailed in `docs/ARCHITECTURE.md`
 - `include/mavlink_hub/` is reserved for future public/installed headers and is currently empty.
 - The `HttpRequestHandler` is planned but not yet active.
 - `CliUiHandler::getResult()` is a stub.
+
+## License
+
+This repository's own code is released under the BSD 3-Clause License (SPDX: `BSD-3-Clause`); the full terms are in [`LICENSE`](./LICENSE). The third-party libraries vendored under `external/` keep their own upstream licenses and are not covered by this file.
