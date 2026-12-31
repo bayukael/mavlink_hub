@@ -1,7 +1,7 @@
 #include "common/json_utils/JsonUtils.h"
 
 #include "app/types/AppConfig.h"
-#include "manager/types/MavlinkEndpointEntry.h"
+#include "manager/types/MavlinkEndpointPlanEntry.h"
 
 #include <jsoncons/json.hpp>
 #include <filesystem>
@@ -12,14 +12,14 @@ using AgentState = pendarlab::sdk::mavlink_hub::AgentState;
 
 namespace pendarlab::app::mavlink_hub::json_utils
 {
-  std::optional<std::unordered_map<std::string, MavlinkEndpointEntry>> jsonToEndpointList(const json& j, const UserPlanPolicy& policy)
+  std::optional<std::unordered_map<std::string, MavlinkEndpointPlanEntry>> jsonToEndpointList(const json& j, const UserPlanPolicy& policy)
   {
     // TODO: We should consider a different return value where it can show us what errors happen in parsing.
     if (!j.is_array()) { // j should be an array. If not, we don't proceed
       return std::nullopt;
     }
 
-    std::unordered_map<std::string, MavlinkEndpointEntry> endpoint_list;
+    std::unordered_map<std::string, MavlinkEndpointPlanEntry> endpoint_list;
     for (const auto& entry : j.array_range()) {
       if (!entry.contains("name") || !entry.contains("type") || !entry.contains("config") || !entry.contains("connect_on_create")) {
         if (policy == UserPlanPolicy::BEST_EFFORT) {
@@ -53,7 +53,7 @@ namespace pendarlab::app::mavlink_hub::json_utils
       const std::string& name = entry["name"].as_string();
       const std::string& type = entry["type"].as_string();
       const bool& connect_on_create = entry["connect_on_create"].as_bool();
-      MavlinkEndpointEntry endpoint_entry;
+      MavlinkEndpointPlanEntry endpoint_entry;
       endpoint_entry.type = type;
       endpoint_entry.config = config;
       endpoint_entry.connect_on_create = connect_on_create;
@@ -62,14 +62,14 @@ namespace pendarlab::app::mavlink_hub::json_utils
     return endpoint_list;
   }
 
-  std::optional<std::unordered_map<std::string, AgentEntry>> jsonToAgentList(const json& j, const UserPlanPolicy& policy)
+  std::optional<std::unordered_map<std::string, AgentPlanEntry>> jsonToAgentList(const json& j, const UserPlanPolicy& policy)
   {
     // TODO: We should consider a different return value where it can show us what errors happen in parsing.
     if (!j.is_array()) { // j should be an array. If not, we don't proceed
       return std::nullopt;
     }
 
-    std::unordered_map<std::string, AgentEntry> agent_list;
+    std::unordered_map<std::string, AgentPlanEntry> agent_list;
     for (const auto& entry : j.array_range()) {
       if (!entry.contains("name") || !entry.contains("type") || !entry.contains("config")) {
         if (policy == UserPlanPolicy::BEST_EFFORT) {
@@ -104,7 +104,7 @@ namespace pendarlab::app::mavlink_hub::json_utils
       const std::string& name = entry["name"].as_string();
       const std::string& type = entry["type"].as_string();
       const bool start_on_create = entry.contains("start_on_create") ? entry["start_on_create"].as_bool() : false;
-      AgentEntry agent_entry;
+      AgentPlanEntry agent_entry;
       agent_entry.type = type;
       agent_entry.config = config;
       agent_entry.start_on_create = start_on_create;
@@ -194,7 +194,7 @@ namespace pendarlab::app::mavlink_hub::json_utils
         if (plan_result.policy == UserPlanPolicy::DISCARD) {
           return std::nullopt;
         } else { // For best effort policy, we assume the list as an empty list.
-          endpoint_list = std::unordered_map<std::string, MavlinkEndpointEntry>();
+          endpoint_list = std::unordered_map<std::string, MavlinkEndpointPlanEntry>();
         }
       }
       plan_result.endpoint_list = endpoint_list.value();
@@ -208,7 +208,7 @@ namespace pendarlab::app::mavlink_hub::json_utils
         if (plan_result.policy == UserPlanPolicy::DISCARD) {
           return std::nullopt;
         } else { // For best effort policy, we assume the list as an empty list.
-          agent_list = std::unordered_map<std::string, AgentEntry>();
+          agent_list = std::unordered_map<std::string, AgentPlanEntry>();
         }
       }
       plan_result.agent_list = agent_list.value();

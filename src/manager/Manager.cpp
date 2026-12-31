@@ -94,7 +94,7 @@ namespace pendarlab::app::mavlink_hub
     }
 
     // Executing the endpoint plan based on the validation result
-    const std::unordered_map<std::string, MavlinkEndpointEntry>& plan_endpoint = plan.endpoint_list;
+    const std::unordered_map<std::string, MavlinkEndpointPlanEntry>& plan_endpoint = plan.endpoint_list;
     for (auto& [ep_name, ep_spec] : plan_endpoint) {
       const OperationResult& validity = validation_result.endpoint_plan_result[ep_name];
       OperationResult exec_result;
@@ -117,7 +117,7 @@ namespace pendarlab::app::mavlink_hub
     }
 
     // Executing the agent plan based on the validation result
-    const std::unordered_map<std::string, AgentEntry>& plan_agent = plan.agent_list;
+    const std::unordered_map<std::string, AgentPlanEntry>& plan_agent = plan.agent_list;
     for (auto& [ag_name, ag_spec] : plan_agent) {
       const OperationResult& validity = validation_result.agent_plan_result[ag_name];
       OperationResult exec_result;
@@ -149,7 +149,7 @@ namespace pendarlab::app::mavlink_hub
     // TODO: Add feature to check name collision within the plan itself
     ExecutionResultList result;
 
-    const std::unordered_map<std::string, MavlinkEndpointEntry>& plan_endpoint = plan.endpoint_list;
+    const std::unordered_map<std::string, MavlinkEndpointPlanEntry>& plan_endpoint = plan.endpoint_list;
     for (auto& [ep_name, ep_spec] : plan_endpoint) {
       OperationResult entry_result;
 
@@ -186,7 +186,7 @@ namespace pendarlab::app::mavlink_hub
       result.endpoint_plan_result[ep_name] = entry_result;
     }
 
-    const std::unordered_map<std::string, AgentEntry>& plan_agent = plan.agent_list;
+    const std::unordered_map<std::string, AgentPlanEntry>& plan_agent = plan.agent_list;
     for (auto& [ag_name, ag_spec] : plan_agent) {
       OperationResult entry_result;
 
