@@ -3,9 +3,9 @@
 #include <fstream>
 #include <gtest/gtest.h>
 #include <jsoncons/json.hpp>
-#include <manager/types/AgentEntry.h>
+#include <manager/types/AgentPlanEntry.h>
 #include <manager/types/ExecutionResultList.h>
-#include <manager/types/MavlinkEndpointEntry.h>
+#include <manager/types/MavlinkEndpointPlanEntry.h>
 #include <manager/types/UserPlan.h>
 #include <mavlink_endpoint/MavlinkEndpointState.h>
 #include <mavlink_hub_sdk/agent/AgentState.h>
@@ -15,8 +15,8 @@
 
 using namespace jsoncons;
 
-using MavlinkEndpointEntry = pendarlab::app::mavlink_hub::MavlinkEndpointEntry;
-using AgentEntry = pendarlab::app::mavlink_hub::AgentEntry;
+using MavlinkEndpointPlanEntry = pendarlab::app::mavlink_hub::MavlinkEndpointPlanEntry;
+using AgentPlanEntry = pendarlab::app::mavlink_hub::AgentPlanEntry;
 using UserPlan = pendarlab::app::mavlink_hub::UserPlan;
 using ExecutionResultList = pendarlab::app::mavlink_hub::ExecutionResultList;
 using MavlinkEndpointState = pendarlab::lib::comm::MavlinkEndpointState;
@@ -27,13 +27,13 @@ class JsonUtilsConvertToUserPlanTest : public testing::Test
 {
 protected:
   std::string file_dir;
-  std::unordered_map<std::string, AgentEntry> correct_agent_list;
-  std::unordered_map<std::string, MavlinkEndpointEntry> correct_endpoint_list;
+  std::unordered_map<std::string, AgentPlanEntry> correct_agent_list;
+  std::unordered_map<std::string, MavlinkEndpointPlanEntry> correct_endpoint_list;
   void SetUp() override
   {
     file_dir = TEST_PLAN_DIR;
 
-    AgentEntry agent_entry;
+    AgentPlanEntry agent_entry;
     agent_entry.config = std::unordered_map<std::string, std::string>();
     for (size_t i = 1; i <= 3; i++) {
       std::string agent_idx = std::to_string(i);
@@ -42,7 +42,7 @@ protected:
       agent_entry.type = agent_type;
       correct_agent_list[agent_name] = agent_entry;
     };
-    MavlinkEndpointEntry endpoint_entry;
+    MavlinkEndpointPlanEntry endpoint_entry;
     endpoint_entry.config = std::unordered_map<std::string, std::string>();
     for (size_t i = 1; i <= 2; i++) {
       std::string endpoint_idx = std::to_string(i);

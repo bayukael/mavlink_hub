@@ -5,9 +5,9 @@
 #include <gtest/gtest.h>
 #include <manager/Manager.h>
 #include <manager/ManagerResourceRequester.h>
-#include <manager/types/AgentEntry.h>
+#include <manager/types/AgentPlanEntry.h>
 #include <manager/types/ExecutionResultList.h>
-#include <manager/types/MavlinkEndpointEntry.h>
+#include <manager/types/MavlinkEndpointPlanEntry.h>
 #include <manager/types/UserPlan.h>
 #include <manager/types/UserPlanPolicy.h>
 #include <memory>
@@ -32,9 +32,9 @@ using AgentRegistry = pendarlab::app::mavlink_hub::AgentRegistry;
 using AgentRegistryUser = pendarlab::app::mavlink_hub::AgentRegistryUserAccess;
 using Manager = pendarlab::app::mavlink_hub::Manager;
 using ExecutionResultList = pendarlab::app::mavlink_hub::ExecutionResultList;
-using AgentEntry = pendarlab::app::mavlink_hub::AgentEntry;
+using AgentPlanEntry = pendarlab::app::mavlink_hub::AgentPlanEntry;
 using AgentAndEndpointTypeList = pendarlab::app::mavlink_hub::AgentAndEndpointTypeList;
-using EndpointEntry = pendarlab::app::mavlink_hub::MavlinkEndpointEntry;
+using EndpointPlanEntry = pendarlab::app::mavlink_hub::MavlinkEndpointPlanEntry;
 using UserPlan = pendarlab::app::mavlink_hub::UserPlan;
 using UserPlanPolicy = pendarlab::app::mavlink_hub::UserPlanPolicy;
 using MavlinkEndpointState = pendarlab::lib::comm::MavlinkEndpointState;
@@ -502,7 +502,7 @@ TEST_F(UserPlanValidationTest, IfEndpointNameAlreadyExistsValidationShouldReport
 {
   UserPlan plan;
 
-  EndpointEntry ep_entry;
+  EndpointPlanEntry ep_entry;
   ep_entry.type = g_mock_transport_name;
   ep_entry.config["a_required_string"] = "";
   plan.endpoint_list.emplace(existing_ep_name, ep_entry);
@@ -516,7 +516,7 @@ TEST_F(UserPlanValidationTest, IfAgentNameAlreadyExistsValidationShouldReportFal
 {
   UserPlan plan;
 
-  AgentEntry ag_entry;
+  AgentPlanEntry ag_entry;
   ag_entry.type = g_mock_agent_name;
   ag_entry.config["a_required_string"] = "";
   plan.agent_list.emplace(existing_ag_name, ag_entry);
@@ -530,7 +530,7 @@ TEST_F(UserPlanValidationTest, IfEndpointTypeIsNotRegisteredValidationShouldRepo
 {
   UserPlan plan;
 
-  EndpointEntry ep_entry;
+  EndpointPlanEntry ep_entry;
   std::string plan_ep_name("ep1");
   ep_entry.type = "unregistered_type";
   ep_entry.config["a_required_string"] = "";
@@ -544,7 +544,7 @@ TEST_F(UserPlanValidationTest, IfAgentTypeIsNotRegisteredValidationShouldReportF
 {
   UserPlan plan;
 
-  AgentEntry ag_entry;
+  AgentPlanEntry ag_entry;
   std::string plan_ag_name("ag1");
   ag_entry.type = "unregistered_type";
   ag_entry.config["a_required_string"] = "";
@@ -568,10 +568,10 @@ UserPlanSetup::UserPlanSetup()
   ep_name_list = { "ep1", "ep2", "ep3", "ep4" };
   ag_name_list = { "ag1", "ag2", "ag3", "ag4" };
 
-  AgentEntry ag_entry;
+  AgentPlanEntry ag_entry;
   ag_entry.type = g_mock_agent_name;
   ag_entry.config["a_required_string"] = "";
-  EndpointEntry ep_entry;
+  EndpointPlanEntry ep_entry;
   ep_entry.type = g_mock_transport_name;
   ep_entry.config["a_required_string"] = "";
   ep_entry.connect_on_create = false;
@@ -732,7 +732,7 @@ TEST_F(UserPlanExecutionStartOnCreateTest, StartOnCreateTrueShouldStartTheAgent)
   plan.policy = UserPlanPolicy::BEST_EFFORT;
   std::string ag_name = "ag1";
   plan.agent_list.emplace(ag_name, [&]() {
-    AgentEntry entry;
+    AgentPlanEntry entry;
     entry.type = g_mock_agent_name;
     entry.config["a_required_string"] = "";
     entry.start_on_create = true;
@@ -764,7 +764,7 @@ TEST_F(UserPlanExecutionStartOnCreateTest, StartOnCreateFalseShouldLeaveAgentIdl
   plan.policy = UserPlanPolicy::BEST_EFFORT;
   std::string ag_name = "ag1";
   plan.agent_list.emplace(ag_name, [&]() {
-    AgentEntry entry;
+    AgentPlanEntry entry;
     entry.type = g_mock_agent_name;
     entry.config["a_required_string"] = "";
     entry.start_on_create = false;
@@ -786,7 +786,7 @@ TEST_F(UserPlanExecutionStartOnCreateTest, StartOnCreateAbsentShouldLeaveAgentId
 {
   plan.policy = UserPlanPolicy::BEST_EFFORT;
   std::string ag_name = "ag1";
-  AgentEntry entry;
+  AgentPlanEntry entry;
   entry.type = g_mock_agent_name;
   entry.config["a_required_string"] = "";
   // start_on_create left at its default (false).
@@ -807,7 +807,7 @@ TEST_F(UserPlanExecutionStartOnCreateTest, StartFailureShouldBeReportedButCreati
 {
   plan.policy = UserPlanPolicy::BEST_EFFORT;
   std::string ag_name = "ag_fail_start";
-  AgentEntry entry;
+  AgentPlanEntry entry;
   entry.type = g_mock_fail_start_agent_name;
   entry.config["a_required_string"] = "";
   entry.start_on_create = true;
