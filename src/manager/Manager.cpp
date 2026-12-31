@@ -20,8 +20,8 @@ namespace pendarlab::app::mavlink_hub
   using MavlinkEndpointState = pendarlab::lib::comm::MavlinkEndpointState;
   using IMavlinkEndpointUser = pendarlab::sdk::mavlink_hub::IMavlinkEndpointUser;
 
-  struct EndpointEntry {
-    EndpointEntry(std::shared_ptr<MavlinkEndpoint> ep);
+  struct MavlinkEndpointRecord {
+    MavlinkEndpointRecord(std::shared_ptr<MavlinkEndpoint> ep);
     std::shared_ptr<MavlinkEndpoint> endpoint;
     std::unordered_map<std::string, int> user_count;
     // The transport this endpoint last connected with, or "-" until its first
@@ -29,24 +29,24 @@ namespace pendarlab::app::mavlink_hub
     std::string type = "-";
   };
 
-  EndpointEntry::EndpointEntry(std::shared_ptr<MavlinkEndpoint> ep) : endpoint(ep), user_count()
+  MavlinkEndpointRecord::MavlinkEndpointRecord(std::shared_ptr<MavlinkEndpoint> ep) : endpoint(ep), user_count()
   {
   }
 
-  struct Manager::ManagerImpl {
-    /// One registered agent: its live instance plus the registry type it was
-    /// created from. The type is recorded on a successful addAgent() and kept
-    /// unchanged by editAgent(), which only selects the config parser.
-    struct AgentEntry {
-      std::unique_ptr<Agent> instance;
-      std::string type;
-    };
+  /// One registered agent: its live instance plus the registry type it was
+  /// created from. The type is recorded on a successful addAgent() and kept
+  /// unchanged by editAgent(), which only selects the config parser.
+  struct AgentRecord {
+    std::unique_ptr<Agent> instance;
+    std::string type;
+  };
 
+  struct Manager::ManagerImpl {
     ManagerImpl(const AgentRegistryUserAccess&, const TransportRegistryUserAccess&);
     const AgentRegistryUserAccess& agent_registry;
     const TransportRegistryUserAccess& transport_registry;
-    std::unordered_map<std::string, EndpointEntry> endpoint_db;
-    std::unordered_map<std::string, AgentEntry> agents;
+    std::unordered_map<std::string, MavlinkEndpointRecord> endpoint_db;
+    std::unordered_map<std::string, AgentRecord> agents;
   };
 
   Manager::ManagerImpl::ManagerImpl(const AgentRegistryUserAccess& agent_reg, const TransportRegistryUserAccess& bt_reg) :
@@ -338,7 +338,7 @@ namespace pendarlab::app::mavlink_hub
       result.success = false;
       result.messages.push_back("[Manager] : Failed to add a mavlink endpoint with name: " + name + ". It already exists.");
     } else {
-      d->endpoint_db.emplace(name, EndpointEntry(MavlinkEndpoint::create(d->transport_registry)));
+      d->endpoint_db.emplace(name, MavlinkEndpointRecord(MavlinkEndpoint::create(d->transport_registry)));
       result.success = true;
       result.messages.push_back("[Manager] : Mavlink Endpoint is created with name: " + name);
     }
@@ -487,7 +487,7 @@ namespace pendarlab::app::mavlink_hub
         }
 
         if (p_agent) {
-          d->agents[name] = ManagerImpl::AgentEntry{ std::move(p_agent), type };
+          d->agents[name] = AgentRecord{ std::move(p_agent), type };
           result.success = true;
           result.messages.insert(result.messages.end(), parse_result.messages.begin(), parse_result.messages.end());
           result.messages.push_back("[Manager] : Agent [" + name + "] is added.");
